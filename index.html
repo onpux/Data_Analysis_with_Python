@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'">
   <title>Sky Blue Data Analysis Projects</title>
   <link rel="stylesheet" href="skyblue_data.css">
-  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
 </head>
 <body>
   <canvas id="clouds-bg"></canvas>
@@ -18,7 +19,7 @@
         <h2>Air Quality Analysis in Latin America</h2>
         <p>Exploratory analysis of PM2.5, CO, and NO₂ levels using public datasets from the World Air Quality Index.</p>
         <div class="file-links">
-          <a href="https://docs.google.com/spreadsheets/d/1Qw7kQw7kQw7kQw7kQw7kQw7kQw7kQw7/export?format=csv" target="_blank">Download CSV</a>
+          <a href="https://docs.google.com/spreadsheets/d/1Qw7kQw7kQw7kQw7kQw7kQw7kQw7kQw7/export?format=csv" target="_blank" rel="noopener noreferrer">Download CSV</a>
           <a href="#" class="disabled">Download .ipynb</a>
           <a href="#" class="disabled">Download .py</a>
         </div>
@@ -29,7 +30,7 @@
         <h2>Mental Health Search Trends</h2>
         <p>Correlation analysis of search terms like “depression” and “anxiety” using Google Trends data.</p>
         <div class="file-links">
-          <a href="https://trends.google.com/trends/explore?date=all&q=depression,anxiety" target="_blank">View Google Trends</a>
+          <a href="https://trends.google.com/trends/explore?date=all&q=depression,anxiety" target="_blank" rel="noopener noreferrer">View Google Trends</a>
           <a href="#" class="disabled">Download .csv</a>
           <a href="#" class="disabled">Download .ipynb</a>
           <a href="#" class="disabled">Download .parquet</a>
@@ -41,7 +42,7 @@
         <h2>Food Price Analysis in Colombia</h2>
         <p>Monthly price evolution of rice, potatoes, and eggs using Google Finance and public datasets.</p>
         <div class="file-links">
-          <a href="https://docs.google.com/spreadsheets/d/1A2B3C4D5E6F7G8H9I0J/export?format=xlsx" target="_blank">Download .xlsx</a>
+          <a href="https://docs.google.com/spreadsheets/d/1A2B3C4D5E6F7G8H9I0J/export?format=xlsx" target="_blank" rel="noopener noreferrer">Download .xlsx</a>
           <a href="#" class="disabled">Download .ipynb</a>
           <a href="#" class="disabled">Download .py</a>
         </div>
