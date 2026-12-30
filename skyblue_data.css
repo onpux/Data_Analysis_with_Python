@@ -4,6 +4,7 @@ body {
   background: linear-gradient(to bottom, #b3e0ff 0%, #e6f7ff 100%);
   min-height: 100vh;
   color: #222;
+  overflow-x: hidden;
 }
 #clouds-bg {
   position: fixed;
@@ -110,5 +111,95 @@ h1 {
   .project-card {
     width: 95vw;
     min-width: 0;
+  }
+}
+
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.upload-row button,
+.upload-row input,
+.project-card select {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #90caf9;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+.upload-row button {
+  background: #1976d2;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+}
+.upload-row button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.status {
+  min-height: 1.25rem;
+  color: #1976d2;
+  font-weight: 700;
+}
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255,255,255,0.8);
+}
+.table-wrap th,
+.table-wrap td {
+  border: 1px solid #90caf9;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  white-space: nowrap;
+}
+.statistics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.statistics div {
+  padding: 0.65rem;
+  border-radius: 0.5rem;
+  background: rgba(255,255,255,0.75);
+}
+.statistics dt {
+  color: #1976d2;
+  font-size: 0.78rem;
+}
+.statistics dd {
+  margin: 0.15rem 0 0;
+  font-weight: 800;
+}
+.histogram-wrap {
+  max-width: 520px;
+}
+#histogram {
+  width: 100%;
+  height: auto;
+  background: rgba(255,255,255,0.8);
+  border-radius: 0.5rem;
+}
+#histogram .bar {
+  fill: #3498db;
+  stroke: #1976d2;
+}
+@media (max-width: 600px) {
+  .container {
+    padding: 1rem 0.5rem 2rem;
+  }
+  .project-card {
+    width: auto;
+    padding: 1rem;
+  }
+  .statistics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
