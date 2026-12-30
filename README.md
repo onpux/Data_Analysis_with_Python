@@ -17,4 +17,4 @@ This project demonstrates essential data analysis skills using Python and its mo
 Perfect for learning, teaching, and demonstrating data analysis concepts in Python. Adapt and expand these projects to fit your own datasets and research questions.
 
 ## Browser CSV workspace
-The local parser rejects files over 5 MiB UTF-8, CSVs over 10,000 rows (header included), and rows over 100 columns. It neutralizes spreadsheet formula prefixes during export, including prefixes preceded by whitespace.
+The local parser rejects files over 2 MiB (measured as UTF-8 bytes), CSVs over 5,000 data rows (header not counted), and rows over 64 columns. It neutralizes spreadsheet formula prefixes with an apostrophe when a cell begins with a tab or carriage return, or when any leading whitespace is followed by `=`, `+`, `-`, or `@`. Negative numeric cells therefore export as text-safe values (for example, `-2` becomes `'-2`); this intentionally prioritizes spreadsheet formula safety over numeric-cell interpretation in the exported file.

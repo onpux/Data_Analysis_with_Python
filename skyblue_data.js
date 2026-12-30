@@ -1,12 +1,12 @@
 (function () {
   "use strict";
 
-  const LIMITS = Object.freeze({ maxBytes: 5 * 1024 * 1024, maxRows: 10000, maxColumns: 100 });
+  const LIMITS = Object.freeze({ maxBytes: 2 * 1024 * 1024, maxDataRows: 5000, maxColumns: 64 });
 
   function parseRFC4180(text) {
     if (typeof text !== "string") throw new TypeError("CSV input must be text.");
-    if (new TextEncoder().encode(text).length > LIMITS.maxBytes) {
-      throw new Error("CSV exceeds the 5 MiB maximum file size.");
+    if (text.length > LIMITS.maxBytes || new TextEncoder().encode(text).length > LIMITS.maxBytes) {
+      throw new Error("CSV exceeds the 2 MiB maximum file size.");
     }
     let input = text.replace(/^\uFEFF/, "");
     input = input.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
@@ -15,12 +15,14 @@
     let field = "";
     let inQuotes = false;
     function pushField() {
-      if (row.length >= LIMITS.maxColumns) throw new Error("CSV exceeds the 100-column maximum.");
+      if (row.length >= LIMITS.maxColumns) throw new Error("CSV exceeds the 64-column maximum.");
       row.push(field);
       field = "";
     }
     function pushRow() {
-      if (rows.length >= LIMITS.maxRows) throw new Error("CSV exceeds the 10,000-row maximum (including the header).");
+      if (rows.length > LIMITS.maxDataRows) {
+        throw new Error("CSV exceeds the 5,000-data-row maximum.");
+      }
       rows.push(row);
       row = [];
     }
@@ -66,6 +68,11 @@
     }).map(Number).filter(Number.isFinite);
   }
 
+  function validateFileSize(size) {
+    if (!Number.isFinite(size) || size < 0) throw new Error("Unable to determine CSV file size.");
+    if (size > LIMITS.maxBytes) throw new Error("CSV exceeds the 2 MiB maximum file size.");
+  }
+
   function summarize(values) {
     if (!values.length) return { count: 0, mean: null, median: null, min: null, max: null, sampleStdDev: null };
     const sorted = values.slice().sort(function (a, b) { return a - b; });
@@ -80,7 +87,7 @@
 
   function neutralizeFormula(value) {
     const text = String(value);
-    return /^\s*[=+\-@\t\r]/.test(text) ? "'" + text : text;
+    return /^(?:[\t\r]|[\s]*[=+\-@])/.test(text) ? "'" + text : text;
   }
 
   function escapeCSV(value) {
@@ -94,6 +101,7 @@
 
   window.DataAnalysisTools = Object.freeze({
     LIMITS: LIMITS,
+    validateFileSize: validateFileSize,
     parseRFC4180: parseRFC4180,
     numericValues: numericValues,
     summarize: summarize,
@@ -186,8 +194,13 @@
   document.getElementById("csv-file").addEventListener("change", function (event) {
     const file = event.target.files[0];
     if (!file) return;
-    if (file.size > LIMITS.maxBytes) {
-      document.getElementById("csv-status").textContent = "CSV exceeds the 5 MiB maximum file size.";
+    try {
+      validateFileSize(file.size);
+    } catch (error) {
+      currentRows = null;
+      document.getElementById("download-csv").disabled = true;
+      document.getElementById("column-select").disabled = true;
+      document.getElementById("csv-status").textContent = error.message;
       return;
     }
     const reader = new FileReader();

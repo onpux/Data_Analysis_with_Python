@@ -41,7 +41,7 @@ test("formula injection export is neutralized and CSV quoting is preserved", () 
   assert.equal(tools.neutralizeFormula("=SUM(A1:A2)"), "'=SUM(A1:A2)");
   assert.equal(tools.neutralizeFormula("+123"), "'+123");
   assert.equal(tools.neutralizeFormula("ordinary"), "ordinary");
-  for (const input of ["-1+1", "\t=1", "\r=1", " =SUM(1,1)", " +1", "  -1", " @cmd", " \t=1"]) {
+  for (const input of ["-1+1", "\t=1", "\r=1", " =SUM(1,1)", " +1", "  -1", " @A1", " \t=1", "\n@A1"]) {
     assert.equal(tools.neutralizeFormula(input), "'" + input, `formula prefix was not neutralized: ${JSON.stringify(input)}`);
   }
   const csv = tools.serializeNeutralizedCSV([["name", "formula"], ["Ana", "=1+1"], ['Q, "A"', "@cmd"]]);
@@ -51,10 +51,13 @@ test("formula injection export is neutralized and CSV quoting is preserved", () 
 });
 
 test("input limits reject excess UTF-8 bytes, rows and columns", () => {
-  assert.equal(tools.LIMITS.maxBytes, 5 * 1024 * 1024);
-  assert.equal(tools.LIMITS.maxRows, 10000);
-  assert.equal(tools.LIMITS.maxColumns, 100);
-  assert.throws(() => tools.parseRFC4180("x".repeat(tools.LIMITS.maxBytes + 1)), /5 MiB/);
-  assert.throws(() => tools.parseRFC4180("x\n".repeat(tools.LIMITS.maxRows + 1)), /10,000-row/);
-  assert.throws(() => tools.parseRFC4180(new Array(tools.LIMITS.maxColumns + 1).fill("x").join(",")), /100-column/);
+  assert.equal(tools.LIMITS.maxBytes, 2 * 1024 * 1024);
+  assert.equal(tools.LIMITS.maxDataRows, 5000);
+  assert.equal(tools.LIMITS.maxColumns, 64);
+  assert.equal(tools.validateFileSize(tools.LIMITS.maxBytes), undefined);
+  assert.throws(() => tools.validateFileSize(tools.LIMITS.maxBytes + 1), /2 MiB/);
+  assert.throws(() => tools.parseRFC4180("x".repeat(tools.LIMITS.maxBytes + 1)), /2 MiB/);
+  assert.throws(() => tools.parseRFC4180("é".repeat(tools.LIMITS.maxBytes / 2 + 1)), /2 MiB/);
+  assert.throws(() => tools.parseRFC4180("x\n".repeat(tools.LIMITS.maxDataRows + 2)), /5,000-data-row/);
+  assert.throws(() => tools.parseRFC4180(new Array(tools.LIMITS.maxColumns + 1).fill("x").join(",")), /64-column/);
 });
