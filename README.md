@@ -15,3 +15,6 @@ This project demonstrates essential data analysis skills using Python and its mo
 ---
 
 Perfect for learning, teaching, and demonstrating data analysis concepts in Python. Adapt and expand these projects to fit your own datasets and research questions.
+
+## Browser CSV workspace
+The local parser rejects files over 5 MiB UTF-8, CSVs over 10,000 rows (header included), and rows over 100 columns. It neutralizes spreadsheet formula prefixes during export, including prefixes preceded by whitespace.
