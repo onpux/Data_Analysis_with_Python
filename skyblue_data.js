@@ -1,145 +1,254 @@
-// Animated clouds background
-const canvas = document.getElementById('clouds-bg');
-const ctx = canvas.getContext('2d');
-let clouds = [];
+(function () {
+  "use strict";
 
-function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
+  const LIMITS = Object.freeze({ maxBytes: 2 * 1024 * 1024, maxDataRows: 5000, maxColumns: 64 });
 
-function createCloud() {
-  const w = 80 + Math.random() * 100;
-  const h = 30 + Math.random() * 30;
-  return {
-    x: Math.random() * canvas.width,
-    y: Math.random() * (canvas.height * 0.5),
-    w,
-    h,
-    speed: 0.2 + Math.random() * 0.3,
-    opacity: 0.5 + Math.random() * 0.3
-  };
-}
-function drawCloud(cloud) {
-  ctx.save();
-  ctx.globalAlpha = cloud.opacity;
-  ctx.beginPath();
-  ctx.ellipse(cloud.x, cloud.y, cloud.w, cloud.h, 0, 0, 2 * Math.PI);
-  ctx.fillStyle = '#e3eaf2';
-  ctx.shadowColor = '#b3c6d6';
-  ctx.shadowBlur = 18;
-  ctx.fill();
-  ctx.restore();
-}
-function animateClouds() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  for (let cloud of clouds) {
-    cloud.x += cloud.speed;
-    if (cloud.x - cloud.w > canvas.width) {
-      cloud.x = -cloud.w;
-      cloud.y = Math.random() * (canvas.height * 0.5);
+  function parseRFC4180(text) {
+    if (typeof text !== "string") throw new TypeError("CSV input must be text.");
+    if (text.length > LIMITS.maxBytes || new TextEncoder().encode(text).length > LIMITS.maxBytes) {
+      throw new Error("CSV exceeds the 2 MiB maximum file size.");
     }
-    drawCloud(cloud);
+    let input = text.replace(/^\uFEFF/, "");
+    input = input.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    function pushField() {
+      if (row.length >= LIMITS.maxColumns) throw new Error("CSV exceeds the 64-column maximum.");
+      row.push(field);
+      field = "";
+    }
+    function pushRow() {
+      if (rows.length > LIMITS.maxDataRows) {
+        throw new Error("CSV exceeds the 5,000-data-row maximum.");
+      }
+      rows.push(row);
+      row = [];
+    }
+    for (let i = 0; i < input.length; i++) {
+      const char = input[i];
+      if (inQuotes) {
+        if (char === '"' && input[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else if (char === '"') {
+          inQuotes = false;
+        } else {
+          field += char;
+        }
+      } else if (char === '"') {
+        if (field.length !== 0) throw new Error("Unexpected quote in CSV field.");
+        inQuotes = true;
+      } else if (char === ",") {
+        pushField();
+      } else if (char === "\n") {
+        pushField();
+        pushRow();
+      } else {
+        field += char;
+      }
+    }
+    if (inQuotes) throw new Error("Unclosed quoted CSV field.");
+    if (field.length || row.length) {
+      pushField();
+      pushRow();
+    }
+    if (!rows.length) throw new Error("The CSV is empty.");
+    const width = rows[0].length;
+    rows.forEach(function (values, index) {
+      if (values.length !== width) throw new Error("Row " + (index + 1) + " has " + values.length + " fields; expected " + width + ".");
+    });
+    return rows;
   }
-  requestAnimationFrame(animateClouds);
-}
-function initClouds() {
-  clouds = [];
-  const n = Math.max(8, Math.floor(canvas.width / 180));
-  for (let i = 0; i < n; i++) clouds.push(createCloud());
-}
-window.addEventListener('resize', initClouds);
-initClouds();
-animateClouds();
 
-// D3.js visualizations (mock data for demo)
-// Project 1: Air Quality (Bar chart)
-(function(){
-  const data = [
-    {city: 'Bogotá', PM25: 22, CO: 0.7, NO2: 18},
-    {city: 'Lima', PM25: 35, CO: 0.9, NO2: 25},
-    {city: 'Santiago', PM25: 28, CO: 0.6, NO2: 20},
-    {city: 'Mexico City', PM25: 40, CO: 1.1, NO2: 30}
-  ];
-  const svg = d3.select('#viz-airquality').append('svg')
-    .attr('width', 280).attr('height', 170);
-  const margin = {top: 20, right: 10, bottom: 40, left: 40};
-  const width = 280 - margin.left - margin.right;
-  const height = 170 - margin.top - margin.bottom;
-  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
-  const x = d3.scaleBand().domain(data.map(d=>d.city)).range([0, width]).padding(0.2);
-  const y = d3.scaleLinear().domain([0, 45]).range([height, 0]);
-  g.append('g').call(d3.axisLeft(y));
-  g.append('g').attr('transform',`translate(0,${height})`).call(d3.axisBottom(x));
-  g.selectAll('.bar').data(data).enter().append('rect')
-    .attr('class','bar')
-    .attr('x',d=>x(d.city)).attr('y',d=>y(d.PM25))
-    .attr('width',x.bandwidth()).attr('height',d=>height-y(d.PM25))
-    .attr('fill','#3498db');
-  svg.append('text').attr('x',140).attr('y',165).attr('text-anchor','middle').attr('font-size','12px').text('City');
-  svg.append('text').attr('x',-60).attr('y',15).attr('transform','rotate(-90)').attr('font-size','12px').text('PM2.5 (μg/m³)');
-})();
+  function numericValues(rows, columnIndex) {
+    return rows.slice(1).map(function (row) { return row[columnIndex].trim(); }).filter(function (value) {
+      return value !== "" && !/^nan$/i.test(value) && !/^null$/i.test(value);
+    }).map(Number).filter(Number.isFinite);
+  }
 
-// Project 2: Mental Health Search Trends (Line chart)
-(function(){
-  const data = [
-    {month:'Jan', depression: 60, anxiety: 55},
-    {month:'Feb', depression: 62, anxiety: 58},
-    {month:'Mar', depression: 65, anxiety: 60},
-    {month:'Apr', depression: 70, anxiety: 63},
-    {month:'May', depression: 68, anxiety: 61},
-    {month:'Jun', depression: 66, anxiety: 59}
-  ];
-  const svg = d3.select('#viz-mentalhealth').append('svg')
-    .attr('width', 280).attr('height', 170);
-  const margin = {top: 20, right: 10, bottom: 40, left: 40};
-  const width = 280 - margin.left - margin.right;
-  const height = 170 - margin.top - margin.bottom;
-  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
-  const x = d3.scalePoint().domain(data.map(d=>d.month)).range([0, width]);
-  const y = d3.scaleLinear().domain([50, 75]).range([height, 0]);
-  g.append('g').call(d3.axisLeft(y));
-  g.append('g').attr('transform',`translate(0,${height})`).call(d3.axisBottom(x));
-  const line1 = d3.line().x(d=>x(d.month)).y(d=>y(d.depression));
-  const line2 = d3.line().x(d=>x(d.month)).y(d=>y(d.anxiety));
-  g.append('path').datum(data).attr('fill','none').attr('stroke','#5dade2').attr('stroke-width',2).attr('d',line1);
-  g.append('path').datum(data).attr('fill','none').attr('stroke','#48c9b0').attr('stroke-width',2).attr('d',line2);
-  g.selectAll('.dot').data(data).enter().append('circle')
-    .attr('cx',d=>x(d.month)).attr('cy',d=>y(d.depression)).attr('r',3).attr('fill','#5dade2');
-  g.selectAll('.dot2').data(data).enter().append('circle')
-    .attr('cx',d=>x(d.month)).attr('cy',d=>y(d.anxiety)).attr('r',3).attr('fill','#48c9b0');
-  svg.append('text').attr('x',140).attr('y',165).attr('text-anchor','middle').attr('font-size','12px').text('Month');
-  svg.append('text').attr('x',-60).attr('y',15).attr('transform','rotate(-90)').attr('font-size','12px').text('Search Index');
-})();
+  function validateFileSize(size) {
+    if (!Number.isFinite(size) || size < 0) throw new Error("Unable to determine CSV file size.");
+    if (size > LIMITS.maxBytes) throw new Error("CSV exceeds the 2 MiB maximum file size.");
+  }
 
-// Project 3: Food Price Analysis (Multi-line chart)
-(function(){
-  const data = [
-    {month:'Jan', rice: 1.2, potato: 0.8, egg: 0.15},
-    {month:'Feb', rice: 1.25, potato: 0.85, egg: 0.16},
-    {month:'Mar', rice: 1.3, potato: 0.9, egg: 0.17},
-    {month:'Apr', rice: 1.28, potato: 0.95, egg: 0.18},
-    {month:'May', rice: 1.35, potato: 1.0, egg: 0.19},
-    {month:'Jun', rice: 1.4, potato: 1.05, egg: 0.2}
-  ];
-  const svg = d3.select('#viz-foodprices').append('svg')
-    .attr('width', 280).attr('height', 170);
-  const margin = {top: 20, right: 10, bottom: 40, left: 40};
-  const width = 280 - margin.left - margin.right;
-  const height = 170 - margin.top - margin.bottom;
-  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
-  const x = d3.scalePoint().domain(data.map(d=>d.month)).range([0, width]);
-  const y = d3.scaleLinear().domain([0.7, 1.5]).range([height, 0]);
-  g.append('g').call(d3.axisLeft(y));
-  g.append('g').attr('transform',`translate(0,${height})`).call(d3.axisBottom(x));
-  const lineRice = d3.line().x(d=>x(d.month)).y(d=>y(d.rice));
-  const linePotato = d3.line().x(d=>x(d.month)).y(d=>y(d.potato));
-  const lineEgg = d3.line().x(d=>x(d.month)).y(d=>y(d.egg));
-  g.append('path').datum(data).attr('fill','none').attr('stroke','#f7b731').attr('stroke-width',2).attr('d',lineRice);
-  g.append('path').datum(data).attr('fill','none').attr('stroke','#58b19f').attr('stroke-width',2).attr('d',linePotato);
-  g.append('path').datum(data).attr('fill','none').attr('stroke','#eb3b5a').attr('stroke-width',2).attr('d',lineEgg);
-  svg.append('text').attr('x',140).attr('y',165).attr('text-anchor','middle').attr('font-size','12px').text('Month');
-  svg.append('text').attr('x',-60).attr('y',15).attr('transform','rotate(-90)').attr('font-size','12px').text('Price (USD/kg or unit)');
+  function summarize(values) {
+    if (!values.length) return { count: 0, mean: null, median: null, min: null, max: null, sampleStdDev: null };
+    const sorted = values.slice().sort(function (a, b) { return a - b; });
+    const mean = values.reduce(function (sum, value) { return sum + value; }, 0) / values.length;
+    const middle = Math.floor(sorted.length / 2);
+    const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    const variance = values.length > 1
+      ? values.reduce(function (sum, value) { return sum + Math.pow(value - mean, 2); }, 0) / (values.length - 1)
+      : 0;
+    return { count: values.length, mean: mean, median: median, min: sorted[0], max: sorted[sorted.length - 1], sampleStdDev: Math.sqrt(variance) };
+  }
+
+  function neutralizeFormula(value) {
+    const text = String(value);
+    return /^(?:[\t\r]|[\s]*[=+\-@])/.test(text) ? "'" + text : text;
+  }
+
+  function escapeCSV(value) {
+    const text = neutralizeFormula(value);
+    return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
+
+  function serializeNeutralizedCSV(rows) {
+    return rows.map(function (row) { return row.map(escapeCSV).join(","); }).join("\r\n") + "\r\n";
+  }
+
+  window.DataAnalysisTools = Object.freeze({
+    LIMITS: LIMITS,
+    validateFileSize: validateFileSize,
+    parseRFC4180: parseRFC4180,
+    numericValues: numericValues,
+    summarize: summarize,
+    neutralizeFormula: neutralizeFormula,
+    serializeNeutralizedCSV: serializeNeutralizedCSV
+  });
+
+  function renderTable(rows) {
+    const wrap = document.getElementById("table-wrap");
+    while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    rows[0].forEach(function (name) {
+      const th = document.createElement("th");
+      th.textContent = name;
+      headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    rows.slice(1).slice(0, 100).forEach(function (row) {
+      const tr = document.createElement("tr");
+      row.forEach(function (value) {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+  }
+
+  function drawHistogram(values) {
+    const svg = document.getElementById("histogram");
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    const ns = "http://www.w3.org/2000/svg";
+    const left = 42, right = 500, top = 16, bottom = 196;
+    if (!values.length) return;
+    const bins = 8;
+    const min = Math.min.apply(null, values);
+    const max = Math.max.apply(null, values);
+    const span = max - min || 1;
+    const counts = new Array(bins).fill(0);
+    values.forEach(function (value) {
+      const index = Math.min(bins - 1, Math.floor((value - min) / span * bins));
+      counts[index]++;
+    });
+    const maxCount = Math.max.apply(null, counts);
+    for (let i = 0; i < bins; i++) {
+      const rect = document.createElementNS(ns, "rect");
+      const width = (right - left) / bins - 3;
+      const height = counts[i] / maxCount * (bottom - top);
+      rect.setAttribute("x", left + i * (right - left) / bins + 1);
+      rect.setAttribute("y", bottom - height);
+      rect.setAttribute("width", width);
+      rect.setAttribute("height", height);
+      rect.setAttribute("class", "bar");
+      svg.appendChild(rect);
+    }
+  }
+
+  let currentRows = null;
+
+  function updateSummary() {
+    if (!currentRows) return;
+    const select = document.getElementById("column-select");
+    const index = Number(select.value);
+    const values = numericValues(currentRows, index);
+    const summary = summarize(values);
+    const container = document.getElementById("statistics");
+    while (container.firstChild) container.removeChild(container.firstChild);
+    [["Count", summary.count], ["Mean", summary.mean === null ? "N/A" : summary.mean.toFixed(4)],
+      ["Median", summary.median === null ? "N/A" : summary.median.toFixed(4)],
+      ["Minimum", summary.min === null ? "N/A" : summary.min.toFixed(4)],
+      ["Maximum", summary.max === null ? "N/A" : summary.max.toFixed(4)],
+      ["Sample s", summary.sampleStdDev === null ? "N/A" : summary.sampleStdDev.toFixed(4)]]
+      .forEach(function (entry) {
+        const div = document.createElement("div");
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = entry[0];
+        dd.textContent = entry[1];
+        div.appendChild(dt); div.appendChild(dd); container.appendChild(div);
+      });
+    drawHistogram(values);
+  }
+
+  document.getElementById("csv-file").addEventListener("change", function (event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      validateFileSize(file.size);
+    } catch (error) {
+      currentRows = null;
+      document.getElementById("download-csv").disabled = true;
+      document.getElementById("column-select").disabled = true;
+      document.getElementById("csv-status").textContent = error.message;
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        currentRows = parseRFC4180(String(reader.result));
+        renderTable(currentRows);
+        const select = document.getElementById("column-select");
+        while (select.firstChild) select.removeChild(select.firstChild);
+        currentRows[0].forEach(function (name, index) {
+          const option = document.createElement("option");
+          option.value = String(index);
+          option.textContent = name;
+          select.appendChild(option);
+        });
+        select.disabled = false;
+        document.getElementById("download-csv").disabled = false;
+        document.getElementById("csv-status").textContent = currentRows.length - 1 + " data rows parsed from " + file.name + ".";
+        updateSummary();
+      } catch (error) {
+        currentRows = null;
+        document.getElementById("download-csv").disabled = true;
+        document.getElementById("column-select").disabled = true;
+        document.getElementById("csv-status").textContent = error.message;
+      }
+    };
+    reader.onerror = function () {
+      document.getElementById("csv-status").textContent = "Unable to read the selected CSV file.";
+    };
+    reader.readAsText(file, "UTF-8");
+  });
+  document.getElementById("column-select").addEventListener("change", updateSummary);
+  document.getElementById("download-csv").addEventListener("click", function () {
+    if (!currentRows) return;
+    const blob = new Blob([serializeNeutralizedCSV(currentRows)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "neutralized.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  function resizeCanvas() {
+    const canvas = document.getElementById("clouds-bg");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
 })();

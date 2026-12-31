@@ -1,54 +1,49 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sky Blue Data Analysis Projects</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <title>Local Data Analysis Lab</title>
   <link rel="stylesheet" href="skyblue_data.css">
-  <script src="https://d3js.org/d3.v7.min.js"></script>
 </head>
 <body>
-  <canvas id="clouds-bg"></canvas>
-  <div class="container">
+  <canvas id="clouds-bg" aria-hidden="true"></canvas>
+  <main class="container">
     <h1>Data Analysis with Python</h1>
-    <p class="subtitle">Exploration, cleaning, visualization, and statistical inference with Pandas, Seaborn, and Matplotlib.<br>Compatible files: <b>.csv, .xlsx, .parquet, .ipynb, .py</b></p>
-    <div class="projects">
-      <!-- Project 1: Air Quality Analysis -->
-      <section class="project-card">
-        <h2>Air Quality Analysis in Latin America</h2>
-        <p>Exploratory analysis of PM2.5, CO, and NO₂ levels using public datasets from the World Air Quality Index.</p>
-        <div class="file-links">
-          <a href="https://docs.google.com/spreadsheets/d/1Qw7kQw7kQw7kQw7kQw7kQw7kQw7kQw7/export?format=csv" target="_blank">Download CSV</a>
-          <a href="#" class="disabled">Download .ipynb</a>
-          <a href="#" class="disabled">Download .py</a>
-        </div>
-        <div id="viz-airquality" class="viz"></div>
-      </section>
-      <!-- Project 2: Mental Health Search Trends -->
-      <section class="project-card">
-        <h2>Mental Health Search Trends</h2>
-        <p>Correlation analysis of search terms like “depression” and “anxiety” using Google Trends data.</p>
-        <div class="file-links">
-          <a href="https://trends.google.com/trends/explore?date=all&q=depression,anxiety" target="_blank">View Google Trends</a>
-          <a href="#" class="disabled">Download .csv</a>
-          <a href="#" class="disabled">Download .ipynb</a>
-          <a href="#" class="disabled">Download .parquet</a>
-        </div>
-        <div id="viz-mentalhealth" class="viz"></div>
-      </section>
-      <!-- Project 3: Food Price Analysis -->
-      <section class="project-card">
-        <h2>Food Price Analysis in Colombia</h2>
-        <p>Monthly price evolution of rice, potatoes, and eggs using Google Finance and public datasets.</p>
-        <div class="file-links">
-          <a href="https://docs.google.com/spreadsheets/d/1A2B3C4D5E6F7G8H9I0J/export?format=xlsx" target="_blank">Download .xlsx</a>
-          <a href="#" class="disabled">Download .ipynb</a>
-          <a href="#" class="disabled">Download .py</a>
-        </div>
-        <div id="viz-foodprices" class="viz"></div>
-      </section>
-    </div>
-  </div>
+    <p class="subtitle">Local CSV analysis with RFC 4180-style quoting, missing values, statistics, and safe export.</p>
+    <section class="project-card">
+      <h2>CSV workspace</h2>
+      <p>Limits: 2 MiB UTF-8, 5,000 data rows, and 64 columns. Files exceeding a limit are rejected before analysis.</p>
+      <div class="upload-row">
+        <label for="csv-file">Choose a UTF-8 CSV file</label>
+        <input id="csv-file" type="file" accept=".csv,text/csv">
+        <button id="download-csv" type="button" disabled>Download neutralized CSV</button>
+      </div>
+      <p id="csv-status" class="status" role="alert" aria-live="assertive"></p>
+      <div id="table-wrap" class="table-wrap" aria-live="polite"></div>
+    </section>
+    <section class="project-card">
+      <h2>Numeric summary</h2>
+      <label for="column-select">Column</label>
+      <select id="column-select" disabled></select>
+      <dl id="statistics" class="statistics"></dl>
+      <div class="histogram-wrap">
+        <h3>Histogram</h3>
+        <svg id="histogram" viewBox="0 0 520 220" role="img" aria-label="Histogram of selected numeric column"></svg>
+      </div>
+    </section>
+    <section class="project-card">
+      <h2>Implementation limits</h2>
+      <ul>
+        <li>UTF-8 text is decoded with BOM removal; invalid encoding is reported by the browser.</li>
+        <li>Blank cells and recognized null text are excluded from numeric statistics.</li>
+        <li>The parser supports comma, LF/CRLF, escaped quotes, and embedded quoted newlines.</li>
+        <li>Export prefixes formula-leading values with an apostrophe; inspect exported data before spreadsheet use.</li>
+      </ul>
+    </section>
+  </main>
   <script src="skyblue_data.js"></script>
 </body>
 </html>
